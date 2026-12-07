@@ -11,11 +11,29 @@ O arquivo **`AVI Testlet.R`** analisa Matemática nas três séries do ensino m�
 
 São usados apenas alunos com `FL_AVALIADO = 1`. Cópias integralmente idênticas são removidas; quando permanecem registros diferentes para o mesmo aluno, todos os registros desse aluno são excluídos e contabilizados. Alunos sem nenhuma alternativa A–E também são excluídos. O script compara **RPA** com os gabaritos externos; **RP** é o gabarito registrado nos microdados. Os gabaritos usam separadores diferentes, detectados automaticamente. Omissões (`-`, `*` e vazio) contam como erro por padrão; `omissao <- "NA"` permite tratá-las como ausentes. Códigos desconhecidos interrompem a análise.
 
-Os blocos estão centralizados em `blocos_por_serie`, transcritos das bordas nas três primeiras abas de `Provas/Blocos.xlsx`. Convém conferir essa definição substantiva com os estímulos dos cadernos antes da interpretação final, especialmente nos blocos de dois itens. Itens isolados dependem apenas da habilidade geral. O modelo estende a parametrização do simulado: cargas geral e específica iguais em cada item, variância geral unitária e variâncias dos testlets estimadas, com efeitos independentes e as mesmas prioris. As escalas são calibradas separadamente por série; não constituem uma escala vertical comum.
+Os blocos estão centralizados em `blocos_por_serie` e foram conferidos por leitura e inspeção visual dos cadernos `143_CADERNO_*_2023_2_MAT.pdf`, em `Provas`. O critério é o cabeçalho explícito “Texto referente às questões”, que identifica um estímulo compartilhado. Bordas na planilha, proximidade dos itens e semelhança de tema não bastam para formar um testlet.
+
+| Série | Blocos testlets confirmados | Páginas do caderno |
+| --- | --- | --- |
+| 1ª | 2–4; 8–9; 12–13; 14–15; 16–17 | 1; 2; 4; 4; 5 |
+| 2ª | 2–4; 5–7; 12–13; 14–15 | 1; 2; 4; 4 |
+| 3ª | 4–6; 9–10; 15–16; 17–18; 19–21; 25–26 | 1–2; 2; 4; 5; 5–6; 7 |
+
+A revisão removeu os agrupamentos indevidos 5–7 e 10–11 da 1ª série; 8–11 da 2ª série; e 1–3, 7–8, 11–14 e 22–24 da 3ª série. Esses itens permanecem na análise, mas dependem apenas da habilidade geral. Resultados obtidos com os agrupamentos anteriores precisam ser recalculados; esta revisão não reexecuta a calibração.
+
+O modelo estende a parametrização do simulado: cargas geral e específica iguais em cada item, variância geral unitária e variâncias dos testlets estimadas, com efeitos independentes e as mesmas prioris. As escalas são calibradas separadamente por série; não constituem uma escala vertical comum.
 
 As saídas ficam em `resultados/AVI_CE_2023_2/<serie>EM_<amostragem>`: plano amostral com probabilidades e pesos, fluxo de exclusões, mapa dos itens, descritivas, identificadores selecionados, configuração, sintaxe, modelo, parâmetros, variâncias, coeficientes com SE quando solicitado, escores EAP com erros-padrão e Q3. S_X2 é calculado apenas sem respostas ausentes, com ajuste BH dos p-valores. EAP usa integração quasi Monte Carlo. A calibração é **não ponderada**; os pesos são registrados para análises descritivas, e os SE do modelo não incorporam o desenho amostral. Os coeficientes com SE são salvos na parametrização original: o SE de `b = -d/a` requer método delta, não é o SE do intercepto.
 
 `somente_preparar <- TRUE` valida e sorteia sem estimar. O modelo bruto é salvo antes de verificar a convergência. Uma interrupção posterior pode deixar saídas parciais; apenas a mensagem `Analise concluida` indica término de todas as etapas. Reexecuções substituem arquivos de mesmo nome na pasta da série/modalidade. As saídas identificam alunos por código e linha original, sem exportar nomes.
+
+### Gráficos da aplicação real
+
+- `CCI.pdf`: 26 páginas, uma por item. Curvas condicionais para o efeito do respectivo testlet em −1 DP, zero e +1 DP estimados; os demais efeitos são fixados em zero. Itens isolados têm uma curva. Essas curvas não integram a distribuição dos efeitos testlet.
+- `ParItensEIC.pdf`: três painéis com estimativas de `a`, `b` e `c` por item e ICs de 95%. O SE de `b = -d/a` usa o método delta, incluindo a covariância entre `a` e `d`. O IC de `c` é calculado no logit e transformado para probabilidade; os ICs de `a` e `b` são de Wald.
+- `VarianciasTestletsEIC.pdf`: estimativa da variância de cada efeito testlet com IC aproximado de 95% na escala log, transformado de volta para variância.
+
+As tabelas correspondentes são `parametros_itens_IC.csv` e `variancias_testlets_IC.csv`. Os intervalos são aproximações locais com as prioris do ajuste e não incorporam a amostragem complexa. Mantenha `calcular_SE <- TRUE` para obtê-los. A matriz de covariâncias precisa ser finita e positiva definida. Se os SEs estiverem indisponíveis, a matriz for inválida ou houver variância na fronteira, o script registra a causa em `status_intervalos.txt`, emite aviso e mostra apenas os pontos nos gráficos de parâmetros e variâncias, sem fabricar ICs. Modelos não convergidos não são usados para gerar esses gráficos.
 
 ## O que está sendo feito
 

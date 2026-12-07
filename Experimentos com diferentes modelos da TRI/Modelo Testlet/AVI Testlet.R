@@ -5,23 +5,27 @@
 # =============================================================================
 
 # 1. CONTROLES -----------------------------------------------------------------
-serie <- 1L                         # 1, 2 ou 3 (ensino medio)
+serie <- 2L                         # 1, 2 ou 3 (ensino medio)
 amostragem <- "estratificada"        # "censo" ou "estratificada"
-n_amostra <- 3000L                   # total exato; >= numero de municipios
+n_amostra <- 1500L                   # total exato; >= numero de municipios
 semente <- 20232L
-omissao <- "erro"                    # "erro" ou "NA" para -, * e vazio
+omissao <- "NA"                    # "erro" ou "NA" para -, * e vazio
 somente_preparar <- FALSE            # TRUE: valida dados/amostra sem ajustar
-calcular_SE <- F
+calcular_SE <- T
 ciclos <- 3000L
 
-# Agrupamentos transcritos das bordas dos blocos nas abas 2023-2 de
-# AVI_CE_2023_2/Provas/Blocos.xlsx. Itens isolados nao recebem efeito testlet.
-# A definicao e substantiva (estimulos comuns), nao inferida das correlacoes.
-# Centralizada aqui para permitir revisao junto aos cadernos de prova.
+# Agrupamentos conferidos nos cadernos 143_CADERNO_*_2023_2_MAT.pdf em
+# AVI_CE_2023_2/Provas: apenas conjuntos com "Texto referente as questoes".
+# Bordas da planilha e temas semelhantes nao definem um estimulo compartilhado.
+# Itens fora destes conjuntos nao recebem efeito testlet (specific = NA).
+# 1EM: estrada (p.1), municipios (p.2), triangulos (p.4), retangulos (p.5).
+# 2EM: estrada (p.1), cinema (p.2), triangulos e retangulos (p.4).
+# 3EM: carnes (p.1-2), videos (p.2), bola (p.4), funcao (p.5),
+#      quadrilateros (p.5-6), internet (p.7).
 blocos_por_serie <- list(
-  list(2:4, 5:7, 8:9, 10:11, 12:13, 14:15, 16:17),
-  list(2:4, 5:7, 8:11, 12:13, 14:15),
-  list(1:3, 4:6, 7:8, 9:10, 11:14, 15:16, 17:18, 19:21, 22:24, 25:26)
+  list(2:4, 8:9, 12:13, 14:15, 16:17),
+  list(2:4, 5:7),
+  list(4:6, 9:10, 15:16, 17:18, 19:21, 25:26)
 )
 
 localizar_pasta <- function() {
@@ -36,7 +40,185 @@ localizar_pasta <- function() {
   normalizePath(candidatas[which(ok)[1]])
 }
 
+# Exportador independente: tambem pode ser chamado com um modelo ja ajustado.
+graficos_avi <- function(modelo, specific, saida, calcular_SE = TRUE) {
+  if (!isTRUE(mirt::extract.mirt(modelo, "converged")))
+    stop("Graficos exigem um modelo convergido.")
+  dir.create(saida, recursive = TRUE, showWarnings = FALSE)
+  salvar_csv <- function(x, nome) write.csv(x, file.path(saida, nome),
+    row.names = FALSE, fileEncoding = "UTF-8")
+  pdf <- function(nome, desenho) {
+    grDevices::pdf(file.path(saida, nome), width = 11, height = 7)
+    on.exit(grDevices::dev.off(), add = TRUE)
+    force(desenho)
+  }
+  co <- mirt::coef(modelo, simplify = TRUE)
+  itens <- rownames(co$items)
+  nI <- length(itens)
+  K <- nrow(co$cov) - 1L
+  stopifnot(length(specific) == nI,
+    all(is.na(specific) | specific %in% seq_len(K)))
+  a <- co$items[, "a1"]
+  d <- co$items[, "d"]
+  acerto <- co$items[, "g"]
+  variancias <- diag(co$cov)[-1L]
+  if (any(!is.finite(c(a, d, acerto, variancias))) || any(a <= 0) || any(variancias < 0))
+    stop("Parametros invalidos para gerar os graficos.")
+  parametros <- data.frame(item = rep(itens, each = 3L),
+    testlet = rep(specific, each = 3L), parametro = rep(c("a", "b", "c"), nI),
+    estimativa = as.vector(rbind(a, -d / a, acerto)), erro_padrao = NA_real_,
+    ic95_inferior = NA_real_, ic95_superior = NA_real_)
+  efeitos <- data.frame(testlet = paste0("S", seq_len(K)),
+    itens = vapply(seq_len(K), function(k) paste(which(specific == k), collapse = ", "), character(1)),
+    estimativa = unname(variancias), erro_padrao = NA_real_,
+    ic95_inferior = NA_real_, ic95_superior = NA_real_)
+  status_ic <- "ICs indisponiveis: calcular_SE = FALSE."
+  if (isTRUE(calcular_SE)) {
+    intervalos <- tryCatch({
+      V <- mirt::vcov(modelo)
+      if (!is.matrix(V) || !nrow(V) || is.null(colnames(V)) || any(!is.finite(V)))
+        stop("matriz de covariancias indisponivel ou nao finita")
+      # Uma inversao numerica pode retornar matriz indefinida: nao usar seus ICs.
+      chol((V + t(V)) / 2)
+      valores <- mirt::mod2values(modelo)
+      indice <- function(numero) {
+        rotulos <- strsplit(colnames(V), ".", fixed = TRUE)
+        pos <- which(vapply(rotulos, function(x)
+          as.character(numero) %in% x[-1L], logical(1)))
+        if (length(pos) != 1L) stop("parametro nao localizado em vcov: ", numero)
+        pos
+      }
+      ce <- mirt::coef(modelo, printSE = TRUE, rawug = TRUE)
+      z <- qnorm(0.975)
+      for (i in seq_len(nI)) {
+        ci <- ce[[itens[i]]]
+        if (!all(c("par", "SE") %in% rownames(ci))) stop("SEs dos itens indisponiveis")
+        linha <- valores[valores$item == itens[i], ]
+        pos <- vapply(linha$parnum[match(c("a1", "d"), linha$name)], indice, integer(1))
+        gradiente <- c(d[i] / a[i]^2, -1 / a[i])
+        vb <- drop(t(gradiente) %*% V[pos, pos, drop = FALSE] %*% gradiente)
+        if (!is.finite(vb) || vb < 0) stop("variancia invalida para dificuldade")
+        gi <- ci["par", "logit(g)"]
+        ep_g <- ci["SE", "logit(g)"]
+        ep <- c(ci["SE", "a1"], sqrt(vb), acerto[i] * (1 - acerto[i]) * ep_g)
+        if (any(!is.finite(c(ep, gi))) || any(ep < 0)) stop("SEs dos itens invalidos")
+        ix <- (i - 1L) * 3L + 1:3
+        parametros$erro_padrao[ix] <- ep
+        parametros$ic95_inferior[ix] <- parametros$estimativa[ix] - z * ep
+        parametros$ic95_superior[ix] <- parametros$estimativa[ix] + z * ep
+        # IC de c no logit e transformado; nao usa truncamento de Wald em 0/1.
+        parametros$ic95_inferior[ix[3]] <- plogis(gi - z * ep_g)
+        parametros$ic95_superior[ix[3]] <- plogis(gi + z * ep_g)
+      }
+      for (k in seq_len(K)) {
+        nome <- sprintf("COV_%d%d", k + 1L, k + 1L)
+        ep <- ce$GroupPars["SE", nome]
+        v <- variancias[k]
+        if (!is.finite(ep) || ep < 0 || v <= 0) stop("variancia/SE do testlet invalido ou na fronteira")
+        efeitos$erro_padrao[k] <- ep
+        efeitos$ic95_inferior[k] <- exp(log(v) - z * ep / v)
+        efeitos$ic95_superior[k] <- exp(log(v) + z * ep / v)
+      }
+      if (any(!is.finite(c(parametros$ic95_inferior, parametros$ic95_superior,
+                          efeitos$ic95_inferior, efeitos$ic95_superior))))
+        stop("limites de confianca nao finitos")
+      list(parametros = parametros, efeitos = efeitos)
+    }, error = function(e) {
+      status_ic <<- paste0("ICs indisponiveis: ", conditionMessage(e), ".")
+      NULL
+    })
+    if (!is.null(intervalos)) {
+      parametros <- intervalos$parametros
+      efeitos <- intervalos$efeitos
+      status_ic <- "ICs de 95% calculados; aproximacoes locais com as prioris do ajuste."
+    } else {
+      # Descarta resultados parciais para nao sugerir que todos os ICs sao validos.
+      parametros[, c("erro_padrao", "ic95_inferior", "ic95_superior")] <- NA_real_
+      efeitos[, c("erro_padrao", "ic95_inferior", "ic95_superior")] <- NA_real_
+    }
+  }
+  writeLines(status_ic, file.path(saida, "status_intervalos.txt"))
+  if (anyNA(parametros$ic95_inferior)) warning(status_ic, call. = FALSE)
+  salvar_csv(parametros, "parametros_itens_IC.csv")
+  salvar_csv(efeitos, "variancias_testlets_IC.csv")
+  desenhar_ic <- function(tabela, rotulos, titulo, eixo) {
+    x <- seq_len(nrow(tabela))
+    limites <- range(c(tabela$estimativa, tabela$ic95_inferior, tabela$ic95_superior), finite = TRUE)
+    if (diff(limites) == 0) limites <- limites + c(-0.1, 0.1)
+    plot(x, tabela$estimativa, xaxt = "n", xlim = c(0.5, length(x) + 0.5), ylim = limites, pch = 19,
+      xlab = "", ylab = eixo, main = titulo, cex.main = 1)
+    axis(1, at = x, labels = rotulos, las = 2, cex.axis = 0.75)
+    ok <- is.finite(tabela$ic95_inferior) & is.finite(tabela$ic95_superior) &
+      tabela$ic95_superior > tabela$ic95_inferior
+    arrows(x[ok], tabela$ic95_inferior[ok], x[ok], tabela$ic95_superior[ok],
+      angle = 90, code = 3, length = 0.04, col = "#2878A0")
+    mtext(if (any(ok)) "Pontos: estimativas; barras: IC 95%" else
+      "ICs indisponiveis: veja status_intervalos.txt", side = 3, line = 0.2, cex = 0.75)
+  }
+  pdf("ParItensEIC.pdf", {
+    graphics::par(mfrow = c(3, 1), mar = c(3.5, 4, 3, 1))
+    for (nome in c("a", "b", "c")) desenhar_ic(
+      parametros[parametros$parametro == nome, ], seq_len(nI),
+      paste("Parametro", nome), nome)
+  })
+  pdf("VarianciasTestletsEIC.pdf", {
+    graphics::par(mar = c(5, 4, 4, 1))
+    desenhar_ic(efeitos, efeitos$testlet, "Variancias dos efeitos testlet", "Variancia")
+    abline(h = 0, lty = 2, col = "gray60")
+  })
+  # Curvas condicionais: varia apenas o tau do bloco do item; os outros sao 0.
+  # Nos itens isolados a curva depende somente de G. Nao sao curvas marginais.
+  pdf("CCI.pdf", {
+    theta <- seq(-4, 4, length.out = 201)
+    for (i in seq_len(nI)) {
+      k <- specific[i]
+      grade <- matrix(0, nrow = length(theta), ncol = K + 1L)
+      grade[, 1] <- theta
+      item <- mirt::extract.item(modelo, i)
+      cortes <- if (is.na(k)) 0 else c(-1, 0, 1) * sqrt(variancias[k])
+      prob <- vapply(cortes, function(tau) {
+        if (!is.na(k)) grade[, k + 1L] <- tau
+        mirt::probtrace(item, Theta = grade)[, 2]
+      }, numeric(length(theta)))
+      cores <- if (is.na(k)) "black" else c("#2878A0", "black", "#C44136")
+      matplot(theta, prob, type = "l", lty = seq_along(cortes), col = cores,
+        lwd = 2, ylim = c(0, 1), xlab = "Habilidade geral (theta)",
+        ylab = "Probabilidade de acerto", main = paste("CCI condicional -", itens[i]),
+        sub = if (is.na(k)) "Item sem efeito testlet" else paste0("Testlet S", k,
+          "; demais efeitos fixados em zero"))
+      legend("topleft", if (is.na(k)) "Habilidade geral" else
+        c("tau = -DP", "tau = 0", "tau = +DP"),
+        col = cores, lty = seq_along(cortes), lwd = 2, bty = "n")
+    }
+  })
+  invisible(list(parametros = parametros, variancias = efeitos, status_ic = status_ic))
+}
+
 executar_avi <- function(pasta) {
+  inicio <- Sys.time()
+  cronometro <- proc.time()[["elapsed"]]
+  saida <- NULL
+  status_execucao <- "interrompida"
+  # on.exit registra tambem falhas de convergencia e outros erros propagados.
+  # Tempo decorrido real, incluindo leitura, ajuste, SE, escores e exportacoes.
+  on.exit({
+    fim <- Sys.time()
+    segundos <- unname(proc.time()[["elapsed"]] - cronometro)
+    duracao <- sprintf("%02d:%02d:%06.3f", as.integer(segundos %/% 3600),
+      as.integer((segundos %% 3600) %/% 60), segundos %% 60)
+    message("Tempo total de execucao: ", duracao, " (",
+            format(round(segundos, 3), nsmall = 3), " segundos); status: ", status_execucao)
+    if (!is.null(saida) && dir.exists(saida)) {
+      # Uma eventual falha ao gravar o tempo nao deve ocultar o erro original.
+      tryCatch(write.csv(data.frame(
+        inicio = format(inicio, "%Y-%m-%dT%H:%M:%OS3%z"),
+        fim = format(fim, "%Y-%m-%dT%H:%M:%OS3%z"),
+        tempo_total_segundos = segundos, tempo_total_hms = duracao,
+        status = status_execucao), file.path(saida, "tempo_execucao.csv"),
+        row.names = FALSE, fileEncoding = "UTF-8"),
+        error = function(e) message("Nao foi possivel salvar o tempo: ", conditionMessage(e)))
+    }
+  }, add = TRUE)
   stopifnot(length(serie) == 1L, serie %in% 1:3,
     amostragem %in% c("censo", "estratificada"), omissao %in% c("erro", "NA"))
   entrada <- file.path(pasta, "AVI_CE_2023_2")
@@ -146,6 +328,7 @@ executar_avi <- function(pasta) {
     semente = semente, omissao = omissao, blocos = blocos, arquivo = arquivo,
     calcular_SE = calcular_SE, ciclos = ciclos), file.path(saida, "configuracao.rds"))
   if (somente_preparar) {
+    status_execucao <- "preparacao_concluida"
     message("Preparacao concluida: serie ", serie, "; N elegivel = ", sum(Nh),
             "; n selecionado = ", nrow(y)); return(invisible(list(y = y, plano = plano)))
   }
@@ -184,6 +367,7 @@ executar_avi <- function(pasta) {
   # mod2values/coef preservam SEs na parametrizacao original; b=-d/a exige delta.
   saveRDS(mirt::coef(modelo, printSE = calcular_SE, rawug = TRUE),
           file.path(saida, "coeficientes_com_SE.rds"))
+  graficos_avi(modelo, specific, saida, calcular_SE)
   # EAP com quadratura quasi Monte Carlo evita uma grade exponencial em K+1.
   escores <- mirt::fscores(modelo, method = "EAP", QMC = TRUE,
                            quadpts = 10000, full.scores.SE = TRUE)
@@ -197,6 +381,7 @@ executar_avi <- function(pasta) {
     ajuste$p_BH <- p.adjust(ajuste$p.S_X2, method = "BH")
     csv(ajuste, "ajuste_itens_S_X2.csv")
   }
+  status_execucao <- "analise_concluida"
   message("Analise concluida. Resultados em: ", saida)
   invisible(modelo)
 }
