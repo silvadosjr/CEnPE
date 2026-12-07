@@ -1,4 +1,21 @@
+---
+output:
+  pdf_document: default
+  html_document: default
+---
 # Modelo Testlet — guia de execução
+
+## Aplicação real: AVI Ceará 2023.2
+
+O arquivo **`AVI Testlet.R`** analisa Matemática nas três séries do ensino médio. Execute-o inteiro com `source(..., encoding = "UTF-8")`. Requer `mirt`. No início, escolha `serie <- 1L`, `2L` ou `3L`; `amostragem <- "censo"` usa todos os registros elegíveis, e `"estratificada"` sorteia `n_amostra` alunos sem reposição, proporcionalmente por `CD_MUNICIPIO`, com pelo menos um por município. A semente controla o sorteio. O tamanho solicitado deve ficar entre o número de municípios e a população elegível.
+
+São usados apenas alunos com `FL_AVALIADO = 1`. Cópias integralmente idênticas são removidas; quando permanecem registros diferentes para o mesmo aluno, todos os registros desse aluno são excluídos e contabilizados. Alunos sem nenhuma alternativa A–E também são excluídos. O script compara **RPA** com os gabaritos externos; **RP** é o gabarito registrado nos microdados. Os gabaritos usam separadores diferentes, detectados automaticamente. Omissões (`-`, `*` e vazio) contam como erro por padrão; `omissao <- "NA"` permite tratá-las como ausentes. Códigos desconhecidos interrompem a análise.
+
+Os blocos estão centralizados em `blocos_por_serie`, transcritos das bordas nas três primeiras abas de `Provas/Blocos.xlsx`. Convém conferir essa definição substantiva com os estímulos dos cadernos antes da interpretação final, especialmente nos blocos de dois itens. Itens isolados dependem apenas da habilidade geral. O modelo estende a parametrização do simulado: cargas geral e específica iguais em cada item, variância geral unitária e variâncias dos testlets estimadas, com efeitos independentes e as mesmas prioris. As escalas são calibradas separadamente por série; não constituem uma escala vertical comum.
+
+As saídas ficam em `resultados/AVI_CE_2023_2/<serie>EM_<amostragem>`: plano amostral com probabilidades e pesos, fluxo de exclusões, mapa dos itens, descritivas, identificadores selecionados, configuração, sintaxe, modelo, parâmetros, variâncias, coeficientes com SE quando solicitado, escores EAP com erros-padrão e Q3. S_X2 é calculado apenas sem respostas ausentes, com ajuste BH dos p-valores. EAP usa integração quasi Monte Carlo. A calibração é **não ponderada**; os pesos são registrados para análises descritivas, e os SE do modelo não incorporam o desenho amostral. Os coeficientes com SE são salvos na parametrização original: o SE de `b = -d/a` requer método delta, não é o SE do intercepto.
+
+`somente_preparar <- TRUE` valida e sorteia sem estimar. O modelo bruto é salvo antes de verificar a convergência. Uma interrupção posterior pode deixar saídas parciais; apenas a mensagem `Analise concluida` indica término de todas as etapas. Reexecuções substituem arquivos de mesmo nome na pasta da série/modalidade. As saídas identificam alunos por código e linha original, sem exportar nomes.
 
 ## O que está sendo feito
 
