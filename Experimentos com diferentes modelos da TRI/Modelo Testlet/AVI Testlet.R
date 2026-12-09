@@ -5,9 +5,9 @@
 # =============================================================================
 
 # 1. CONTROLES -----------------------------------------------------------------
-serie <- 2L                         # 1, 2 ou 3 (ensino medio)
+serie <- 1L                         # 1, 2 ou 3 (ensino medio)
 amostragem <- "estratificada"        # "censo" ou "estratificada"
-n_amostra <- 1500L                   # total exato; >= numero de municipios
+n_amostra <- 10000L                   # total exato; >= numero de municipios
 semente <- 20232L
 omissao <- "NA"                    # "erro" ou "NA" para -, * e vazio
 somente_preparar <- FALSE            # TRUE: valida dados/amostra sem ajustar
@@ -24,7 +24,7 @@ ciclos <- 3000L
 #      quadrilateros (p.5-6), internet (p.7).
 blocos_por_serie <- list(
   list(2:4, 8:9, 12:13, 14:15, 16:17),
-  list(2:4, 5:7),
+  list(2:4, 5:7, 12:13, 14:15),
   list(4:6, 9:10, 15:16, 17:18, 19:21, 25:26)
 )
 

@@ -1,0 +1,1 @@
+ICs de 95% calculados; aproximacoes locais com as prioris do ajuste.
