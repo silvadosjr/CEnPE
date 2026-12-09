@@ -5,7 +5,7 @@
 # =============================================================================
 
 # 1. CONTROLES -----------------------------------------------------------------
-serie <- 1L                         # 1, 2 ou 3 (ensino medio)
+serie <- 3L                         # 1, 2 ou 3 (ensino medio)
 amostragem <- "estratificada"        # "censo" ou "estratificada"
 n_amostra <- 10000L                   # total exato; >= numero de municipios
 semente <- 20232L

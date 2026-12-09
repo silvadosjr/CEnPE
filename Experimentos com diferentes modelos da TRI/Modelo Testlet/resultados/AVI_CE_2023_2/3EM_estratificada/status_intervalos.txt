@@ -1,0 +1,1 @@
+ICs indisponiveis: matriz de covariancias indisponivel ou nao finita.
