@@ -91,6 +91,7 @@ As saídas ficam em `resultados/AVI_CE_2023_2/<serie>EM_<amostragem>`. Por exemp
 | `fluxo_amostra.csv` | Quantidades de registros de entrada, exclusões e alunos analisados. |
 | `plano_amostral.csv` | População elegível, total selecionado, probabilidade de seleção e peso por município. |
 | `alunos_selecionados.csv` | Código do aluno, linha original, município e peso; não exporta nomes de alunos. |
+| `respostas_binarias.csv` | Alunos selecionados, município, peso e respostas `RP_001` a `RP_026`, na mesma ordem usada no ajuste: 1 = acerto, 0 = erro e `NA` = resposta ausente quando `omissao = "NA"`. Gerado também no modo de preparação. |
 | `mapa_itens.csv`, `descritivas_itens.csv` | Gabarito e testlet de cada item; respostas observadas e proporção de acerto. |
 | `parametros_itens.csv`, `variancias_testlets.csv` | Estimativas dos parâmetros dos itens e das variâncias dos efeitos testlet. |
 | `parametros_itens_IC.csv`, `variancias_testlets_IC.csv` | Estimativas, erros-padrão e ICs, conforme disponibilidade do ajuste. |

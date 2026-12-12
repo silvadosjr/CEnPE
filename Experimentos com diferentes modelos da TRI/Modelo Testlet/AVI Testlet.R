@@ -319,6 +319,8 @@ executar_avi <- function(pasta) {
   for (k in seq_along(blocos)) specific[blocos[[k]]] <- k
   csv(plano, "plano_amostral.csv")
   csv(meta, "alunos_selecionados.csv")
+  # Mesma matriz e ordem de alunos passadas ao bfactor; NA preserva ausencias.
+  csv(data.frame(meta, y, check.names = FALSE), "respostas_binarias.csv")
   csv(data.frame(item = itens, gabarito = chave, testlet = specific), "mapa_itens.csv")
   csv(data.frame(n_original, n_nao_avaliado, n_repetida, n_conflito,
     n_sem_resposta, n_elegivel = sum(Nh), n_analisado = nrow(y)), "fluxo_amostra.csv")
