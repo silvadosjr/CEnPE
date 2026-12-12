@@ -5,9 +5,9 @@
 # =============================================================================
 
 # 1. CONTROLES -----------------------------------------------------------------
-serie <- 3L                         # 1, 2 ou 3 (ensino medio)
+serie <- 2L                         # 1, 2 ou 3 (ensino medio)
 amostragem <- "estratificada"        # "censo" ou "estratificada"
-n_amostra <- 10000L                   # total exato; >= numero de municipios
+n_amostra <- 5000L                   # total exato; >= numero de municipios
 semente <- 20232L
 omissao <- "NA"                    # "erro" ou "NA" para -, * e vazio
 somente_preparar <- FALSE            # TRUE: valida dados/amostra sem ajustar
