@@ -24,7 +24,7 @@ ciclos <- 3000L
 #      quadrilateros (p.5-6), internet (p.7).
 blocos_por_serie <- list(
   list(2:4, 8:9, 12:13, 14:15, 16:17),
-  list(2:4, 5:7, 12:13, 14:15),
+  list(2:4, 5:7),
   list(4:6, 9:10, 15:16, 17:18, 19:21, 25:26)
 )
 
