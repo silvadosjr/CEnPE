@@ -57,6 +57,14 @@ de variância testlet <=1,01e-4. O SE de b=-d/a inclui a covariância a,d pelo
 método delta; o de c é transformado do logit para probabilidade. Estimativas
 e métricas são preservadas mesmo sem SE e sinalizadas quando não convergidas.
 
+## Execução
+
+Requer R e mirt. Execute os arquivos completos:
+
+```sh
+Rscript estudo.R
+Rscript relatorio.R
+```
 
 `estudo.R --piloto` executa somente o primeiro cenário da ordem aleatorizada.
 `estudo.R --novo` cria uma pasta datada. Caminhos relativos ao script. Também
@@ -65,6 +73,24 @@ aceita `source("caminho/estudo.R", encoding="UTF-8")`.
 A execução padrão retoma a pasta existente sem repetir cenários com status
 salvo, inclusive falhas: há uma tentativa por cenário. Mudanças de configuração
 exigem `--novo` ou remoção explícita da pasta anterior. Não execute instâncias
+simultâneas na mesma pasta. `relatorio.R` consolida a pasta padrão `resultados/`.
+
+## Saídas
+
+- `resultados/RELATORIO.md`: resumo, tabelas, gráficos e limitações.
+- `cenarios.csv`, `configuracao.rds`, `sessionInfo.txt`: desenho e ambiente.
+- `resumo_cenarios.csv`: tempos de parede e CPU, tempo de ajuste incluindo SE,
+  convergência, problemas da informação, fronteira e disponibilidade de SE.
+- `cenarios_problemas_informacao.csv`: casos sem SE utilizáveis, singulares ou
+  com diagnóstico de singularidade indeterminado.
+- `metricas_recuperacao.csv`: erro médio, MAE, RMSE, correlação e fração de SE
+  disponíveis para a, b, c e variâncias dos testlets.
+- `Cxx/`: dados e verdadeiros em `dados.rds`, mapa dos itens, sintaxe, modelo,
+  informação, autovalores, vcov, recuperação, métricas, avisos e status.
+
+Tempo total por cenário vai da geração às exportações, excluindo carregamento
+inicial de pacotes e consolidação global. Execução sequencial, sem paralelismo
+explícito entre cenários. Tempos dependem da máquina e de sua carga.
 
 ## Interpretação
 
