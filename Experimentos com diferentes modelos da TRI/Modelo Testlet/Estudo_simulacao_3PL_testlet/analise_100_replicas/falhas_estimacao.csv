@@ -1,0 +1,7 @@
+"cenario","replica","status","iteracoes","erro"
+"C01",14,"nao_convergiu",1500,""
+"C01",48,"nao_convergiu",1500,""
+"C01",57,"erro",NA,"sigma matrix contains negative eigenvalues"
+"C01",62,"nao_convergiu",1500,""
+"C01",85,"nao_convergiu",1500,""
+"C07",89,"nao_convergiu",1500,""

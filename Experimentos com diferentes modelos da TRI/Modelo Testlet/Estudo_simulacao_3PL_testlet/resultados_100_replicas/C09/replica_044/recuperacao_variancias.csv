@@ -1,0 +1,6 @@
+"item","testlet","parametro","verdadeiro","estimativa","erro_padrao"
+"S1",1,"variancia_testlet",0.8,0.951904559807803,0.302053650662418
+"S2",2,"variancia_testlet",0.8,0.725475651345403,0.254971604616437
+"S3",3,"variancia_testlet",0.8,0.863485670535903,0.289198589956184
+"S4",4,"variancia_testlet",0.8,1.43660450760146,0.446361862046093
+"S5",5,"variancia_testlet",0.8,1.13292175111567,0.316162691450748

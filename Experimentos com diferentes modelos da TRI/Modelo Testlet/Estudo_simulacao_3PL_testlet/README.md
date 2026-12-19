@@ -1,5 +1,14 @@
 # Quadrado latino: 3PL com efeitos testlet
 
+A ampliação para **100 réplicas por cenário** está documentada em
+[README_100_REPLICAS.md](README_100_REPLICAS.md) e é executada por
+`estudo_100_replicas.R`. Seus resultados ficam em `resultados_100_replicas/`.
+Os arquivos e resultados descritos abaixo correspondem ao piloto de uma réplica.
+
+A execução de 100 réplicas por cenário foi concluída. A
+[análise final](analise_100_replicas/ANALISE_RESULTADOS.md) substitui a análise
+parcial e pode ser reproduzida por `Rscript analisar_100_replicas.R`.
+
 Este desenho substitui o fatorial anterior: nove cenários, uma réplica por
 cenário e **30 itens em todos os testes**. Cada célula indica o número de
 respondentes e, entre parênteses, o número de itens independentes.
